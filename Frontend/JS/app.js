@@ -1312,6 +1312,14 @@ if (
 
 }
 
+
+if (targetPage === "returns") {
+    initializeReturnsPage();
+    loadPurchaseReturnData();
+    loadSalesReturnData();
+}
+
+
                 /* =================================================
                    KHUSUS HALAMAN JURNAL
                 ================================================= */
@@ -7249,10 +7257,12 @@ function formatJournalType(referenceType) {
             "Retur Pembelian",
 
         return_sale:
-            "Retur Penjualan"
+            "Retur Penjualan",
+
+        sales_return: "Retur Penjualan",
+        purchase_return: "Retur Pembelian"
 
     };
-
 
     return (
         typeMap[type] ||
@@ -18361,6 +18371,75 @@ else if (
 }
 
 
+/* =========================================
+   RETUR PEMBELIAN
+   Barang keluar dari persediaan
+========================================= */
+
+else if (
+    movementType === "return_purchase"
+) {
+
+    // Kurangi kuantitas dari layer FIFO tertua.
+    let quantityToRemove = quantityOut;
+
+    for (
+        let i = 0;
+        i < activeLayers.length &&
+        quantityToRemove > 0;
+        i++
+    ) {
+
+        const layer = activeLayers[i];
+
+        if (layer.quantity <= 0) {
+            continue;
+        }
+
+        const quantityTaken = Math.min(
+            layer.quantity,
+            quantityToRemove
+        );
+
+        layer.quantity -= quantityTaken;
+        quantityToRemove -= quantityTaken;
+    }
+
+    // Kurangi saldo kuantitas dan nilai persediaan.
+    runningBalance -= quantityOut;
+
+    runningInventoryValue -=
+        quantityOut * unitCost;
+}
+
+
+/* =========================================
+   RETUR PENJUALAN LAYAK JUAL
+   Barang masuk kembali ke persediaan
+========================================= */
+
+else if (
+    movementType === "return_sale"
+) {
+
+    if (quantityIn > 0) {
+
+        // Masukkan kembali barang dengan biaya FIFO asal.
+        activeLayers.push({
+            quantity: quantityIn,
+            unitCost: unitCost
+        });
+
+    }
+
+    // Tambahkan saldo kuantitas dan nilai persediaan.
+    runningBalance += quantityIn;
+
+    runningInventoryValue +=
+        quantityIn * unitCost;
+}
+
+
                 /* =========================================
                    JAGA AGAR TIDAK MINUS
                 ========================================= */
@@ -23676,104 +23755,128 @@ async function loadProfitLossReport() {
                 );
 
 
-        /* =================================================
-           AMBIL JURNAL PENYESUAIAN
-           
-           KHUSUS AKUN:
-           5104 — Kerugian Persediaan
-        ================================================= */
+/* =================================================
+   AMBIL JURNAL PENYESUAIAN
+================================================= */
 
-        const {
-            data: adjustmentJournals,
-            error: adjustmentError
-        } = await supabaseClient
-
-            .from(
-                "journal_entries"
+const {
+    data: adjustmentJournals,
+    error: adjustmentError
+} = await supabaseClient
+    .from("journal_entries")
+    .select(`
+        id,
+        journal_date,
+        reference_type,
+        reference_id,
+        journal_details (
+            debit,
+            credit,
+            accounts (
+                account_code,
+                account_name
             )
+        )
+    `)
+    .eq("reference_type", "adjustment")
+    .gte("journal_date", period.startDate)
+    .lte("journal_date", period.endDate);
 
-            .select(
-                `
-                    id,
-                    journal_date,
-                    reference_type,
-                    journal_details (
-                        debit,
-                        credit,
-                        accounts (
-                            account_code,
-                            account_name
-                        )
-                    )
-                `
-            )
-
-            .eq(
-                "reference_type",
-                "adjustment"
-            )
-            .gte(
-                "journal_date",
-                period.startDate
-            )
-            .lte(
-                "journal_date",
-                period.endDate
-            );
+if (adjustmentError) {
+    throw adjustmentError;
+}
 
 
-        if (adjustmentError) {
+/* =================================================
+   AMBIL JENIS PENYESUAIAN
+================================================= */
 
-            throw adjustmentError;
+const {
+    data: inventoryAdjustments,
+    error: inventoryAdjustmentError
+} = await supabaseClient
+    .from("inventory_adjustments")
+    .select("id, adjustment_type");
 
+if (inventoryAdjustmentError) {
+    throw inventoryAdjustmentError;
+}
+
+
+/* =================================================
+   PETAKAN JENIS PENYESUAIAN
+================================================= */
+
+const adjustmentTypeById = {};
+
+(inventoryAdjustments || []).forEach(function(item) {
+    adjustmentTypeById[String(item.id)] =
+        item.adjustment_type;
+});
+
+
+/* =================================================
+   HITUNG KERUGIAN PER JENIS
+================================================= */
+
+let expiredInventoryLoss = 0;
+let damagedInventoryLoss = 0;
+let lostInventoryLoss = 0;
+
+(adjustmentJournals || []).forEach(function(journal) {
+
+    const adjustmentType =
+        adjustmentTypeById[String(journal.reference_id)];
+
+        console.log("DEBUG KERUGIAN PERSEDIAAN:", {
+    journalNumber: journal.journal_number,
+    referenceId: journal.reference_id,
+    adjustmentType: adjustmentType,
+    details: journal.journal_details
+});
+
+    (journal.journal_details || []).forEach(function(detail) {
+
+        const account = detail.accounts;
+
+        console.log("DEBUG DETAIL JURNAL:", {
+    account: detail.accounts,
+    debit: detail.debit,
+    credit: detail.credit
+});
+
+        if (
+            !account ||
+            String(account.account_code) !== "5104"
+        ) {
+            return;
         }
 
+        const amount = Number(detail.debit) || 0;
 
-        /* =================================================
-           HITUNG KERUGIAN PERSEDIAAN
-           
-           AKUN 5104 = KERUGIAN PERSEDIAAN
-        ================================================= */
+        if (adjustmentType === "expired") {
+            expiredInventoryLoss += amount;
+        } else if (adjustmentType === "damaged") {
+            damagedInventoryLoss += amount;
+        } else if (adjustmentType === "lost") {
+            lostInventoryLoss += amount;
+        }
 
-        let totalInventoryLoss =
-            0;
+    });
 
+});
 
-        (
-            adjustmentJournals ||
-            []
-        ).forEach(
-            function(journal) {
+const totalInventoryLoss =
+    expiredInventoryLoss +
+    damagedInventoryLoss +
+    lostInventoryLoss;
 
-                (
-                    journal.journal_details ||
-                    []
-                ).forEach(
-                    function(detail) {
-
-                        const account =
-                            detail.accounts;
-
-
-                        if (
-                            account &&
-                            String(
-                                account.account_code
-                            ) === "5104"
-                        ) {
-
-                            totalInventoryLoss +=
-                                Number(
-                                    detail.debit
-                                ) || 0;
-
-                        }
-
-                    }
-                );
-
-            }
-        );
+    console.log("DEBUG TOTAL KERUGIAN:", {
+    expiredInventoryLoss,
+    damagedInventoryLoss,
+    lostInventoryLoss,
+    totalInventoryLoss
+});
 
 
         /* =================================================
@@ -23792,11 +23895,14 @@ async function loadProfitLossReport() {
         ================================================= */
 
         renderProfitLossReport(
-            filteredRows,
-            period.startDate,
-            period.endDate,
-            totalInventoryLoss
-        );
+    filteredRows,
+    period.startDate,
+    period.endDate,
+    totalInventoryLoss,
+    expiredInventoryLoss,
+    damagedInventoryLoss,
+    lostInventoryLoss
+);
 
 
     } catch (error) {
@@ -23825,7 +23931,10 @@ function renderProfitLossReport(
     rows,
     startDate,
     endDate,
-    totalInventoryLoss
+    totalInventoryLoss,
+    expiredInventoryLoss,
+    damagedInventoryLoss,
+    lostInventoryLoss
 ) {
 
     let totalSales =
@@ -23844,6 +23953,47 @@ function renderProfitLossReport(
         Number(
             totalInventoryLoss
         ) || 0;
+
+        expiredInventoryLoss =
+    Number(expiredInventoryLoss) || 0;
+
+damagedInventoryLoss =
+    Number(damagedInventoryLoss) || 0;
+
+lostInventoryLoss =
+    Number(lostInventoryLoss) || 0;
+
+
+    /* =====================================================
+   TAMPILKAN RINCIAN KERUGIAN PERSEDIAAN
+===================================================== */
+
+const expiredLossElement = document.getElementById(
+    "profitLossExpiredLossAmount"
+);
+
+if (expiredLossElement) {
+    expiredLossElement.textContent =
+        formatCurrency(expiredInventoryLoss);
+}
+
+const damagedLossElement = document.getElementById(
+    "profitLossDamagedLossAmount"
+);
+
+if (damagedLossElement) {
+    damagedLossElement.textContent =
+        formatCurrency(damagedInventoryLoss);
+}
+
+const lostLossElement = document.getElementById(
+    "profitLossLostLossAmount"
+);
+
+if (lostLossElement) {
+    lostLossElement.textContent =
+        formatCurrency(lostInventoryLoss);
+}
 
 
     /* =====================================================
@@ -25163,3 +25313,1042 @@ document.addEventListener("click", function(event) {
     );
 
 }, true);
+
+
+/* =========================================================
+   RETUR PERSEDIAAN — PEMBELIAN & PENJUALAN
+========================================================= */
+
+let purchaseReturnOriginals = [];
+let salesReturnOriginals = [];
+let purchaseReturnSelectedItems = [];
+let salesReturnSelectedItems = [];
+
+function initializeReturnsPage() {
+    const purchaseForm = document.getElementById("purchaseReturnForm");
+    const salesForm = document.getElementById("salesReturnForm");
+
+    if (!purchaseForm || purchaseForm.dataset.initialized === "true") {
+        return;
+    }
+
+    purchaseForm.dataset.initialized = "true";
+
+    document.querySelectorAll("[data-return-tab]").forEach(function (button) {
+        button.addEventListener("click", function () {
+            const isPurchase = button.dataset.returnTab === "purchase";
+
+            document.querySelectorAll("[data-return-tab]").forEach(function (tab) {
+                const active = tab === button;
+                tab.classList.toggle("active", active);
+                tab.setAttribute("aria-selected", active ? "true" : "false");
+            });
+
+            document.getElementById("purchaseReturnPanel").hidden = !isPurchase;
+            document.getElementById("salesReturnPanel").hidden = isPurchase;
+
+            if (isPurchase) {
+                loadPurchaseReturnData();
+            } else {
+                loadSalesReturnData();
+            }
+        });
+    });
+
+    document.getElementById("purchaseReturnOriginal")
+        .addEventListener("change", loadPurchaseReturnItems);
+
+    document.getElementById("salesReturnOriginal")
+        .addEventListener("change", loadSalesReturnItems);
+
+    ["purchaseReturnItem", "purchaseReturnQty"].forEach(function (id) {
+        const element = document.getElementById(id);
+        element.addEventListener("change", updatePurchaseReturnSummary);
+        element.addEventListener("input", updatePurchaseReturnSummary);
+    });
+
+    ["salesReturnItem", "salesReturnQty"].forEach(function (id) {
+        const element = document.getElementById(id);
+        element.addEventListener("change", updateSalesReturnSummary);
+        element.addEventListener("input", updateSalesReturnSummary);
+    });
+
+    document.getElementById("refreshPurchaseReturns")
+        .addEventListener("click", loadPurchaseReturnHistory);
+
+    document.getElementById("refreshSalesReturns")
+        .addEventListener("click", loadSalesReturnHistory);
+
+    purchaseForm.addEventListener("submit", submitPurchaseReturn);
+    salesForm.addEventListener("submit", submitSalesReturn);
+
+    const today = new Date();
+    const localToday = new Date(
+        today.getTime() - today.getTimezoneOffset() * 60000
+    ).toISOString().slice(0, 10);
+
+    document.getElementById("purchaseReturnDate").value = localToday;
+    document.getElementById("salesReturnDate").value = localToday;
+
+    loadPurchaseReturnData();
+    loadSalesReturnHistory();
+}
+
+function returnsToast(message, type) {
+    if (typeof showToast === "function") {
+        showToast(message, type || "info");
+    } else {
+        window.alert(message);
+    }
+}
+
+function returnsMoney(value) {
+    return typeof formatCurrency === "function"
+        ? formatCurrency(Number(value) || 0)
+        : new Intl.NumberFormat("id-ID", {
+            style: "currency",
+            currency: "IDR",
+            maximumFractionDigits: 0
+        }).format(Number(value) || 0);
+}
+
+function returnsNumber(value) {
+    return typeof formatNumber === "function"
+        ? formatNumber(Number(value) || 0)
+        : String(Number(value) || 0);
+}
+
+function returnsEscape(value) {
+    if (typeof escapeHtml === "function") {
+        return escapeHtml(value);
+    }
+
+    return String(value ?? "").replace(/[&<>"']/g, function (c) {
+        return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        }[c];
+    });
+}
+
+function returnsNumberCode(prefix) {
+    const stamp = new Date();
+
+    const datePart = [
+        stamp.getFullYear(),
+        String(stamp.getMonth() + 1).padStart(2, "0"),
+        String(stamp.getDate()).padStart(2, "0")
+    ].join("");
+
+    const randomPart = Math.random().toString(36).slice(2, 7).toUpperCase();
+
+    return prefix + "-" + datePart + "-" + randomPart;
+}
+
+/* =========================================================
+   DATA PEMBELIAN ASAL
+========================================================= */
+
+async function loadPurchaseReturnData() {
+    const select = document.getElementById("purchaseReturnOriginal");
+
+    if (!select) return;
+
+    select.innerHTML = '<option value="">Memuat pembelian...</option>';
+
+    try {
+        const { data, error } = await supabaseClient
+            .from("purchases")
+            .select(`
+                id,
+                purchase_number,
+                purchase_date,
+                status,
+                payment_method,
+                supplier_id,
+                suppliers(name)
+            `)
+            .eq("status", "posted")
+            .order("purchase_date", { ascending: false });
+
+        if (error) throw error;
+
+        purchaseReturnOriginals = data || [];
+
+        select.innerHTML =
+            '<option value="">Pilih pembelian asal</option>' +
+            purchaseReturnOriginals.map(function (purchase) {
+                const supplier = purchase.suppliers?.name || "Pemasok";
+
+                return `
+                    <option value="${returnsEscape(purchase.id)}">
+                        ${returnsEscape(purchase.purchase_number)}
+                        · ${returnsEscape(purchase.purchase_date || "-")}
+                        · ${returnsEscape(supplier)}
+                    </option>
+                `;
+            }).join("");
+
+        if (!purchaseReturnOriginals.length) {
+            select.innerHTML =
+                '<option value="">Belum ada pembelian berstatus posted</option>';
+        }
+
+        await loadPurchaseReturnHistory();
+
+    } catch (error) {
+        console.error("Gagal memuat pembelian untuk retur:", error);
+
+        select.innerHTML =
+            '<option value="">Gagal memuat pembelian</option>';
+
+        returnsToast(
+            "Pembelian asal gagal dimuat: " + (error.message || error),
+            "error"
+        );
+    }
+}
+
+/* =========================================================
+   DETAIL BARANG PEMBELIAN ASAL
+========================================================= */
+
+async function loadPurchaseReturnItems() {
+    const purchaseId =
+        document.getElementById("purchaseReturnOriginal").value;
+
+    const select =
+        document.getElementById("purchaseReturnItem");
+
+    const info =
+        document.getElementById("purchaseReturnItemInfo");
+
+    select.disabled = true;
+    select.innerHTML = '<option value="">Memuat detail...</option>';
+
+    purchaseReturnSelectedItems = [];
+
+    if (!purchaseId) {
+        select.innerHTML =
+            '<option value="">Pilih transaksi dahulu</option>';
+
+        info.textContent =
+            "Pilih transaksi pembelian untuk melihat detail barang dan harga perolehan.";
+
+        updatePurchaseReturnSummary();
+        return;
+    }
+
+    try {
+        const { data: items, error } = await supabaseClient
+            .from("purchase_items")
+            .select(`
+                id,
+                purchase_id,
+                product_id,
+                quantity,
+                unit_price,
+                products(id, sku, name, unit)
+            `)
+            .eq("purchase_id", purchaseId);
+
+        if (error) throw error;
+
+        const { data: returns, error: returnError } = await supabaseClient
+            .from("purchase_return_items")
+            .select(`
+                purchase_item_id,
+                quantity,
+                purchase_returns!inner(status)
+            `)
+            .eq("purchase_returns.status", "posted");
+
+        if (returnError) throw returnError;
+
+        const returnedByItem = {};
+
+        (returns || []).forEach(function (item) {
+            const key = item.purchase_item_id;
+
+            returnedByItem[key] =
+                (returnedByItem[key] || 0) + Number(item.quantity || 0);
+        });
+
+        purchaseReturnSelectedItems = (items || [])
+            .map(function (item) {
+                const alreadyReturned = returnedByItem[item.id] || 0;
+
+                return Object.assign({}, item, {
+                    alreadyReturned: alreadyReturned,
+                    returnable: Math.max(
+                        0,
+                        Number(item.quantity || 0) - alreadyReturned
+                    )
+                });
+            })
+            .filter(function (item) {
+                return item.returnable > 0;
+            });
+
+        select.innerHTML =
+            '<option value="">Pilih barang</option>' +
+            purchaseReturnSelectedItems.map(function (item) {
+                const product = item.products || {};
+
+                return `
+                    <option value="${returnsEscape(item.id)}">
+                        ${returnsEscape(product.name || "Produk")}
+                        · sisa hak retur ${returnsNumber(item.returnable)}
+                        ${returnsEscape(product.unit || "unit")}
+                    </option>
+                `;
+            }).join("");
+
+        select.disabled = !purchaseReturnSelectedItems.length;
+
+        if (!purchaseReturnSelectedItems.length) {
+            select.innerHTML =
+                '<option value="">Tidak ada jumlah yang bisa diretur</option>';
+        }
+
+        info.textContent =
+            "Pilih barang untuk melihat harga perolehan dan batas jumlah retur.";
+
+        updatePurchaseReturnSummary();
+
+    } catch (error) {
+        console.error("Gagal memuat detail pembelian:", error);
+
+        select.innerHTML =
+            '<option value="">Gagal memuat detail barang</option>';
+
+        returnsToast(
+            "Detail pembelian gagal dimuat: " + (error.message || error),
+            "error"
+        );
+    }
+}
+
+/* =========================================================
+   RINGKASAN NILAI RETUR PEMBELIAN
+========================================================= */
+
+function updatePurchaseReturnSummary() {
+    const itemId =
+        document.getElementById("purchaseReturnItem")?.value;
+
+    const item = purchaseReturnSelectedItems.find(function (entry) {
+        return String(entry.id) === String(itemId);
+    });
+
+    const qty = Number(
+        document.getElementById("purchaseReturnQty")?.value || 0
+    );
+
+    document.getElementById("purchaseReturnEstimate").textContent =
+        returnsMoney(item ? qty * Number(item.unit_price || 0) : 0);
+
+    const info = document.getElementById("purchaseReturnItemInfo");
+
+    if (item && info) {
+        const product = item.products || {};
+
+        info.textContent =
+            (product.name || "Produk") +
+            " · Harga perolehan: " + returnsMoney(item.unit_price) +
+            " / " + (product.unit || "unit") +
+            " · Jumlah maksimal: " + returnsNumber(item.returnable) +
+            " " + (product.unit || "unit") + ".";
+    }
+}
+
+/* =========================================================
+   SIMPAN DAN POSTING RETUR PEMBELIAN
+========================================================= */
+
+async function submitPurchaseReturn(event) {
+    event.preventDefault();
+
+    const button =
+        document.getElementById("savePurchaseReturnButton");
+
+    const purchaseId =
+        document.getElementById("purchaseReturnOriginal").value;
+
+    const itemId =
+        document.getElementById("purchaseReturnItem").value;
+
+    const item = purchaseReturnSelectedItems.find(function (entry) {
+        return String(entry.id) === String(itemId);
+    });
+
+    const quantity =
+        Number(document.getElementById("purchaseReturnQty").value);
+
+    if (
+        !purchaseId ||
+        !item ||
+        !Number.isFinite(quantity) ||
+        quantity <= 0
+    ) {
+        returnsToast(
+            "Pilih transaksi, barang, dan jumlah retur yang valid.",
+            "error"
+        );
+        return;
+    }
+
+    if (quantity > item.returnable) {
+        returnsToast(
+            "Jumlah retur melebihi jumlah barang yang belum diretur.",
+            "error"
+        );
+        return;
+    }
+
+    let returnId = null;
+    let postedSuccessfully = false;
+
+    button.disabled = true;
+    button.textContent = "Memproses retur...";
+
+    try {
+        const { data: header, error: headerError } =
+            await supabaseClient
+                .from("purchase_returns")
+                .insert({
+                    return_number: returnsNumberCode("RB"),
+                    return_date:
+                        document.getElementById("purchaseReturnDate").value,
+                    purchase_id: purchaseId,
+                    status: "draft",
+                    total_amount:
+                        quantity * Number(item.unit_price || 0),
+                    notes:
+                        document.getElementById("purchaseReturnNotes")
+                            .value.trim() || null
+                })
+                .select("id")
+                .single();
+
+        if (headerError) throw headerError;
+
+        returnId = header.id;
+
+        const { error: detailError } = await supabaseClient
+            .from("purchase_return_items")
+            .insert({
+                purchase_return_id: returnId,
+                purchase_item_id: item.id,
+                product_id: item.product_id,
+                quantity: quantity,
+                unit_cost: Number(item.unit_price || 0)
+            });
+
+        if (detailError) throw detailError;
+
+        const { data: result, error: rpcError } =
+            await supabaseClient.rpc(
+                "process_purchase_return",
+                { p_return_id: returnId }
+            );
+
+        if (rpcError) throw rpcError;
+
+        postedSuccessfully = true;
+
+        const posted = Array.isArray(result) ? result[0] : result;
+
+        returnsToast(
+            "Retur pembelian berhasil diposting. " +
+            (posted?.return_number || "") +
+            " · Nilai " +
+            returnsMoney(quantity * Number(item.unit_price || 0)),
+            "success"
+        );
+
+        event.target.reset();
+
+        const today = new Date();
+        document.getElementById("purchaseReturnDate").value =
+            new Date(
+                today.getTime() - today.getTimezoneOffset() * 60000
+            ).toISOString().slice(0, 10);
+
+        document.getElementById("purchaseReturnItem").innerHTML =
+            '<option value="">Pilih transaksi dahulu</option>';
+
+        document.getElementById("purchaseReturnItem").disabled = true;
+
+        document.getElementById("purchaseReturnItemInfo").textContent =
+            "Pilih transaksi pembelian untuk melihat detail barang dan harga perolehan.";
+
+        document.getElementById("purchaseReturnEstimate").textContent =
+            returnsMoney(0);
+
+        await loadPurchaseReturnData();
+
+        if (typeof loadProducts === "function") await loadProducts();
+        if (typeof loadDashboard === "function") await loadDashboard();
+        if (typeof loadPurchases === "function") await loadPurchases();
+
+    } catch (error) {
+        console.error("Retur pembelian gagal:", error);
+
+        if (returnId && !postedSuccessfully) {
+            try {
+                await supabaseClient
+                    .from("purchase_return_items")
+                    .delete()
+                    .eq("purchase_return_id", returnId);
+
+                await supabaseClient
+                    .from("purchase_returns")
+                    .delete()
+                    .eq("id", returnId)
+                    .eq("status", "draft");
+
+            } catch (cleanupError) {
+                console.warn(
+                    "Draft retur gagal dibersihkan:",
+                    cleanupError
+                );
+            }
+        }
+
+        returnsToast(
+            "Retur pembelian belum berhasil diposting: " +
+            (error.message || error),
+            "error"
+        );
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "Simpan & Posting Retur Pembelian";
+    }
+}
+
+
+
+/* =========================================================
+   RETUR PENJUALAN
+========================================================= */
+
+async function loadSalesReturnData() {
+    const select = document.getElementById("salesReturnOriginal");
+    if (!select) return;
+
+    select.innerHTML = '<option value="">Memuat penjualan...</option>';
+
+    try {
+        const { data, error } = await supabaseClient
+            .from("sales")
+            .select("id,sale_number,sale_date,status,customers(name)")
+            .eq("status", "posted")
+            .order("sale_date", { ascending: false });
+
+        if (error) throw error;
+
+        salesReturnOriginals = data || [];
+
+        select.innerHTML =
+            '<option value="">Pilih penjualan asal</option>' +
+            salesReturnOriginals.map(function (sale) {
+                return `
+                    <option value="${returnsEscape(sale.id)}">
+                        ${returnsEscape(sale.sale_number)}
+                        · ${returnsEscape(sale.sale_date || "-")}
+                        · ${returnsEscape(sale.customers?.name || "Pelanggan")}
+                    </option>
+                `;
+            }).join("");
+
+        if (!salesReturnOriginals.length) {
+            select.innerHTML =
+                '<option value="">Belum ada penjualan berstatus posted</option>';
+        }
+
+        await loadSalesReturnHistory();
+
+    } catch (error) {
+        console.error("Gagal memuat penjualan:", error);
+        select.innerHTML =
+            '<option value="">Gagal memuat penjualan</option>';
+
+        returnsToast(
+            "Penjualan gagal dimuat: " + (error.message || error),
+            "error"
+        );
+    }
+}
+
+async function loadSalesReturnItems() {
+    const saleId =
+        document.getElementById("salesReturnOriginal").value;
+
+    const select =
+        document.getElementById("salesReturnItem");
+
+    const info =
+        document.getElementById("salesReturnItemInfo");
+
+    select.disabled = true;
+    select.innerHTML = '<option value="">Memuat detail...</option>';
+
+    salesReturnSelectedItems = [];
+
+    if (!saleId) {
+        select.innerHTML =
+            '<option value="">Pilih transaksi dahulu</option>';
+
+        info.textContent =
+            "Pilih penjualan untuk melihat barang dan HPP FIFO asal.";
+
+        updateSalesReturnSummary();
+        return;
+    }
+
+    try {
+        const { data: items, error } = await supabaseClient
+            .from("sale_items")
+            .select("id,sale_id,product_id,quantity,selling_price,products(id,sku,name,unit)")
+            .eq("sale_id", saleId);
+
+        if (error) throw error;
+
+        const { data: returns, error: returnError } =
+            await supabaseClient
+                .from("sales_return_items")
+                .select("sale_item_id,quantity,sales_returns!inner(status)")
+                .eq("sales_returns.status", "posted");
+
+        if (returnError) throw returnError;
+
+        const returnedByItem = {};
+
+        (returns || []).forEach(function (item) {
+            returnedByItem[item.sale_item_id] =
+                (returnedByItem[item.sale_item_id] || 0) +
+                Number(item.quantity || 0);
+        });
+
+        const { data: fifoDetails, error: fifoError } =
+            await supabaseClient
+                .from("sale_fifo_details")
+                .select("sale_item_id,quantity_taken,unit_cost")
+                .eq("sale_id", saleId);
+
+        if (fifoError) throw fifoError;
+
+        const costByItem = {};
+
+        (fifoDetails || []).forEach(function (detail) {
+            costByItem[detail.sale_item_id] =
+                (costByItem[detail.sale_item_id] || 0) +
+                Number(detail.quantity_taken || 0) *
+                Number(detail.unit_cost || 0);
+        });
+
+        salesReturnSelectedItems = (items || [])
+            .map(function (item) {
+                const originalQty = Number(item.quantity || 0);
+                const originalCost = costByItem[item.id] || 0;
+                const alreadyReturned = returnedByItem[item.id] || 0;
+
+                return {
+                    ...item,
+                    originalCost,
+                    alreadyReturned,
+                    returnable: Math.max(
+                        0,
+                        originalQty - alreadyReturned
+                    ),
+                    unitCost: originalQty
+                        ? originalCost / originalQty
+                        : 0
+                };
+            })
+            .filter(function (item) {
+                return item.returnable > 0;
+            });
+
+        select.innerHTML =
+            '<option value="">Pilih barang</option>' +
+            salesReturnSelectedItems.map(function (item) {
+                return `
+                    <option value="${returnsEscape(item.id)}">
+                        ${returnsEscape(item.products?.name || "Produk")}
+                        · maksimal ${returnsNumber(item.returnable)}
+                        ${returnsEscape(item.products?.unit || "unit")}
+                    </option>
+                `;
+            }).join("");
+
+        select.disabled = !salesReturnSelectedItems.length;
+
+        if (!salesReturnSelectedItems.length) {
+            select.innerHTML =
+                '<option value="">Tidak ada jumlah yang bisa diretur</option>';
+        }
+
+        info.textContent =
+            "Pilih barang untuk melihat harga jual dan estimasi HPP FIFO.";
+
+        updateSalesReturnSummary();
+
+    } catch (error) {
+        console.error("Gagal memuat detail penjualan:", error);
+
+        select.innerHTML =
+            '<option value="">Gagal memuat detail barang</option>';
+
+        returnsToast(
+            "Detail penjualan gagal dimuat: " + (error.message || error),
+            "error"
+        );
+    }
+}
+
+function updateSalesReturnSummary() {
+    const itemId =
+        document.getElementById("salesReturnItem")?.value;
+
+    const item = salesReturnSelectedItems.find(function (entry) {
+        return String(entry.id) === String(itemId);
+    });
+
+    const qty = Number(
+        document.getElementById("salesReturnQty")?.value || 0
+    );
+
+    document.getElementById("salesReturnEstimate").textContent =
+        returnsMoney(
+            item ? qty * Number(item.selling_price || 0) : 0
+        );
+
+    const info = document.getElementById("salesReturnItemInfo");
+
+    if (item && info) {
+        info.textContent =
+            (item.products?.name || "Produk") +
+            " · Harga jual asal: " + returnsMoney(item.selling_price) +
+            " · Estimasi HPP FIFO/unit: " + returnsMoney(item.unitCost) +
+            " · Maksimal retur: " + returnsNumber(item.returnable);
+    }
+}
+
+async function submitSalesReturn(event) {
+    event.preventDefault();
+
+    const button =
+        document.getElementById("saveSalesReturnButton");
+
+    const saleId =
+        document.getElementById("salesReturnOriginal").value;
+
+    const itemId =
+        document.getElementById("salesReturnItem").value;
+
+    const item = salesReturnSelectedItems.find(function (entry) {
+        return String(entry.id) === String(itemId);
+    });
+
+    const quantity =
+        Number(document.getElementById("salesReturnQty").value);
+
+    const condition =
+        document.getElementById("salesReturnCondition").value;
+
+    if (!saleId || !item || !Number.isFinite(quantity) || quantity <= 0) {
+        returnsToast("Pilih penjualan, barang, dan jumlah retur yang valid.", "error");
+        return;
+    }
+
+    if (quantity > item.returnable) {
+        returnsToast("Jumlah retur melebihi sisa jumlah yang boleh diretur.", "error");
+        return;
+    }
+
+    if (!["resellable", "damaged", "expired"].includes(condition)) {
+        returnsToast("Pilih kondisi barang retur yang valid.", "error");
+        return;
+    }
+
+    if (!item.originalCost || item.unitCost < 0) {
+        returnsToast("HPP FIFO transaksi asal tidak ditemukan. Retur dibatalkan.", "error");
+        return;
+    }
+
+    let returnId = null;
+    let postedSuccessfully = false;
+
+    button.disabled = true;
+    button.textContent = "Memproses retur...";
+
+    try {
+        const { data: header, error: headerError } =
+            await supabaseClient
+                .from("sales_returns")
+                .insert({
+                    return_number: returnsNumberCode("RJ"),
+                    return_date:
+                        document.getElementById("salesReturnDate").value,
+                    sale_id: saleId,
+                    status: "draft",
+                    total_amount:
+                        quantity * Number(item.selling_price || 0),
+                    notes:
+                        document.getElementById("salesReturnNotes")
+                            .value.trim() || null
+                })
+                .select("id")
+                .single();
+
+        if (headerError) throw headerError;
+
+        returnId = header.id;
+
+        const { error: detailError } = await supabaseClient
+            .from("sales_return_items")
+            .insert({
+                sales_return_id: returnId,
+                sale_item_id: item.id,
+                product_id: item.product_id,
+                quantity,
+                condition,
+                unit_selling_price: Number(item.selling_price || 0),
+                returned_cost: 0
+            });
+
+        if (detailError) throw detailError;
+
+        const { error: rpcError } = await supabaseClient.rpc(
+            "process_sales_return",
+            { p_return_id: returnId }
+        );
+
+        if (rpcError) throw rpcError;
+
+        postedSuccessfully = true;
+
+        returnsToast(
+            "Retur penjualan berhasil diposting.",
+            "success"
+        );
+
+        event.target.reset();
+
+        document.getElementById("salesReturnDate").value =
+            new Date(
+                Date.now() - new Date().getTimezoneOffset() * 60000
+            ).toISOString().slice(0, 10);
+
+        document.getElementById("salesReturnItem").innerHTML =
+            '<option value="">Pilih transaksi dahulu</option>';
+
+        document.getElementById("salesReturnItem").disabled = true;
+
+        document.getElementById("salesReturnItemInfo").textContent =
+            "Pilih penjualan untuk melihat barang dan HPP FIFO asal.";
+
+        document.getElementById("salesReturnEstimate").textContent =
+            returnsMoney(0);
+
+        await loadSalesReturnData();
+
+        if (typeof loadProducts === "function") await loadProducts();
+        if (typeof loadDashboard === "function") await loadDashboard();
+        if (typeof loadSales === "function") await loadSales();
+
+    } catch (error) {
+        console.error("Retur penjualan gagal:", error);
+
+        if (returnId && !postedSuccessfully) {
+            try {
+                await supabaseClient
+                    .from("sales_return_items")
+                    .delete()
+                    .eq("sales_return_id", returnId);
+
+                await supabaseClient
+                    .from("sales_returns")
+                    .delete()
+                    .eq("id", returnId)
+                    .eq("status", "draft");
+
+            } catch (cleanupError) {
+                console.warn("Draft retur perlu diperiksa:", cleanupError);
+            }
+        }
+
+        returnsToast(
+            "Retur penjualan gagal: " + (error.message || error),
+            "error"
+        );
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "Simpan & Posting Retur Penjualan";
+    }
+}
+
+/* =========================================================
+   RIWAYAT RETUR
+========================================================= */
+
+async function loadPurchaseReturnHistory() {
+    const body =
+        document.getElementById("purchaseReturnsTableBody");
+
+    if (!body) return;
+
+    body.innerHTML = '<tr><td colspan="5">Memuat data...</td></tr>';
+
+    try {
+        const { data, error } = await supabaseClient
+            .from("purchase_returns")
+            .select("id,return_number,return_date,status,total_amount,purchases(purchase_number)")
+            .order("created_at", { ascending: false })
+            .limit(10);
+
+        if (error) throw error;
+
+        body.innerHTML = (data || []).length
+            ? data.map(function (row) {
+                return `
+                    <tr>
+                        <td>${returnsEscape(row.return_number)}</td>
+                        <td>${returnsEscape(row.return_date || "-")}</td>
+                        <td>${returnsEscape(row.purchases?.purchase_number || "-")}</td>
+                        <td>${returnsEscape(row.status)}</td>
+                        <td>${returnsMoney(row.total_amount)}</td>
+                    </tr>
+                `;
+            }).join("")
+            : '<tr><td colspan="5">Belum ada retur pembelian.</td></tr>';
+
+    } catch (error) {
+        console.error("Riwayat retur pembelian gagal:", error);
+        body.innerHTML =
+            '<tr><td colspan="5">Riwayat gagal dimuat. Periksa Console.</td></tr>';
+    }
+}
+
+async function loadSalesReturnHistory() {
+    const body =
+        document.getElementById("salesReturnsTableBody");
+
+    if (!body) return;
+
+    body.innerHTML = '<tr><td colspan="6">Memuat data...</td></tr>';
+
+    try {
+        const { data, error } = await supabaseClient
+            .from("sales_returns")
+            .select("id,return_number,return_date,status,total_amount,sales(sale_number),sales_return_items(condition)")
+            .order("created_at", { ascending: false })
+            .limit(10);
+
+        if (error) throw error;
+
+        body.innerHTML = (data || []).length
+            ? data.map(function (row) {
+                const conditions = Array.from(
+                    new Set(
+                        (row.sales_return_items || []).map(function (item) {
+                            return item.condition;
+                        })
+                    )
+                );
+
+                const labels = {
+                    resellable: "Layak jual",
+                    damaged: "Rusak",
+                    expired: "Kedaluwarsa"
+                };
+
+                const conditionText = conditions
+                    .map(function (value) {
+                        return labels[value] || value;
+                    })
+                    .join(", ") || "-";
+
+                return `
+                    <tr>
+                        <td>${returnsEscape(row.return_number)}</td>
+                        <td>${returnsEscape(row.return_date || "-")}</td>
+                        <td>${returnsEscape(row.sales?.sale_number || "-")}</td>
+                        <td>${returnsEscape(conditionText)}</td>
+                        <td>${returnsEscape(row.status)}</td>
+                        <td>${returnsMoney(row.total_amount)}</td>
+                    </tr>
+                `;
+            }).join("")
+            : '<tr><td colspan="6">Belum ada retur penjualan.</td></tr>';
+
+    } catch (error) {
+        console.error("Riwayat retur penjualan gagal:", error);
+        body.innerHTML =
+            '<tr><td colspan="6">Riwayat gagal dimuat. Periksa Console.</td></tr>';
+    }
+}
+
+
+/* =========================================================
+   PENCARIAN SUPPLIER
+========================================================= */
+
+if (!document.body.dataset.supplierSearchInitialized) {
+
+    document.addEventListener("input", function (event) {
+
+        if (event.target.id !== "supplierSearchInput") {
+            return;
+        }
+
+        const keyword = event.target.value
+            .trim()
+            .toLowerCase();
+
+        const tableBody = document.getElementById(
+            "supplierTableBody"
+        );
+
+        if (!tableBody) {
+            return;
+        }
+
+        const rows = Array.from(tableBody.querySelectorAll("tr"));
+
+        let visibleCount = 0;
+
+        rows.forEach(function (row) {
+
+            const cells = row.querySelectorAll("td");
+
+            // Abaikan baris pesan kosong atau loading.
+            if (cells.length <= 1) {
+                return;
+            }
+
+            const rowText = row.textContent.toLowerCase();
+            const matches = rowText.includes(keyword);
+
+            row.style.display = matches ? "" : "none";
+
+            if (matches) {
+                visibleCount++;
+
+                // Perbarui nomor urut hasil pencarian.
+                cells[0].textContent = visibleCount;
+            }
+
+        });
+
+    });
+
+    document.body.dataset.supplierSearchInitialized = "true";
+}

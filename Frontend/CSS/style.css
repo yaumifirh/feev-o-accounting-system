@@ -13540,3 +13540,719 @@ button[id*="refresh"]:active {
 
     white-space: nowrap;
 }
+
+
+/* =========================================================
+   FEEV-O — RETUR PERSEDIAAN
+========================================================= */
+
+#returnsPage {
+    padding: 24px;
+    color: #311b48;
+}
+
+#returnsPage .returns-header {
+    margin-bottom: 24px;
+}
+
+#returnsPage .returns-header h2 {
+    margin: 0 0 8px;
+    color: #311b48;
+    font-family: "Poppins", sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+#returnsPage .returns-header p {
+    margin: 0;
+    color: #665774;
+    font-family: "Inter", sans-serif;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+/* TAB RETUR */
+
+#returnsPage .returns-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 22px;
+    padding: 6px;
+    border: 1px solid #e5d7f1;
+    border-radius: 14px;
+    background: #f8f3fc;
+}
+
+#returnsPage [data-return-tab] {
+    flex: 1;
+    min-width: 150px;
+    padding: 13px 18px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #665774;
+    font-family: "Inter", sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+#returnsPage [data-return-tab]:hover {
+    background: #eee2f8;
+    color: #311b48;
+}
+
+#returnsPage [data-return-tab].active {
+    background: linear-gradient(135deg, #e7d5f7, #d3b6ed);
+    color: #311b48;
+    box-shadow: 0 3px 10px rgba(83, 47, 112, 0.10);
+}
+
+/* PANEL DAN KARTU */
+
+#returnsPage .returns-panel {
+    display: block;
+}
+
+#returnsPage .returns-panel[hidden] {
+    display: none !important;
+}
+
+#returnsPage .returns-card {
+    margin-bottom: 24px;
+    padding: 24px;
+    border: 1px solid #e8def0;
+    border-radius: 18px;
+    background: #ffffff;
+    box-shadow: 0 5px 20px rgba(49, 27, 72, 0.05);
+}
+
+#returnsPage .returns-card h3 {
+    margin: 0 0 20px;
+    color: #311b48;
+    font-family: "Poppins", sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+/* FORM */
+
+#returnsPage .returns-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+#returnsPage .returns-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+#returnsPage .returns-field.full-width {
+    grid-column: 1 / -1;
+}
+
+#returnsPage .returns-field label {
+    color: #39264a;
+    font-family: "Inter", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+#returnsPage .returns-field input,
+#returnsPage .returns-field select,
+#returnsPage .returns-field textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 11px 13px;
+    border: 1px solid #ded1e9;
+    border-radius: 10px;
+    outline: none;
+    background: #ffffff;
+    color: #311b48;
+    font-family: "Inter", sans-serif;
+    font-size: 14px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#returnsPage .returns-field textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+#returnsPage .returns-field input:focus,
+#returnsPage .returns-field select:focus,
+#returnsPage .returns-field textarea:focus {
+    border-color: #a77acb;
+    box-shadow: 0 0 0 3px rgba(167, 122, 203, 0.15);
+}
+
+#returnsPage .returns-field input:disabled,
+#returnsPage .returns-field select:disabled {
+    background: #f7f4fa;
+    color: #887b93;
+    cursor: not-allowed;
+}
+
+/* INFORMASI BARANG */
+
+#returnsPage .returns-item-info {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border: 1px solid #e6d7f2;
+    border-radius: 12px;
+    background: #faf6fe;
+    color: #513866;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+#returnsPage .returns-estimate {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 20px;
+    padding: 18px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #f1e7fb, #e4d1f5);
+}
+
+#returnsPage .returns-estimate-label {
+    color: #513866;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#returnsPage .returns-estimate-value {
+    color: #311b48;
+    font-family: "Poppins", sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+/* TOMBOL */
+
+#returnsPage .returns-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+#returnsPage .returns-button {
+    min-height: 42px;
+    padding: 11px 18px;
+    border: 1px solid #d8c3e9;
+    border-radius: 10px;
+    background: #f4ebfb;
+    color: #39264a;
+    font-family: "Inter", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+
+#returnsPage .returns-button:hover {
+    background: #e8d8f6;
+    transform: translateY(-1px);
+}
+
+#returnsPage .returns-button.primary {
+    border-color: transparent;
+    background: linear-gradient(135deg, #d8b9ef, #c5a0e4);
+    color: #311b48;
+}
+
+#returnsPage .returns-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* TABEL RIWAYAT */
+
+#returnsPage .returns-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e8def0;
+    border-radius: 12px;
+}
+
+#returnsPage .returns-table {
+    width: 100%;
+    min-width: 650px;
+    border-collapse: collapse;
+    background: #ffffff;
+}
+
+#returnsPage .returns-table th {
+    padding: 14px 16px;
+    background: #f2e8fa;
+    color: #39264a;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+    white-space: nowrap;
+}
+
+#returnsPage .returns-table td {
+    padding: 14px 16px;
+    border-top: 1px solid #eee7f4;
+    color: #493957;
+    font-size: 13px;
+    vertical-align: middle;
+}
+
+#returnsPage .returns-table tbody tr:hover {
+    background: #fcf9ff;
+}
+
+#returnsPage .returns-table tbody tr td[colspan] {
+    padding: 28px 16px;
+    color: #81738c;
+    text-align: center;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+    #returnsPage {
+        padding: 14px;
+    }
+
+    #returnsPage .returns-card {
+        padding: 17px;
+    }
+
+    #returnsPage .returns-form-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    #returnsPage .returns-field.full-width {
+        grid-column: auto;
+    }
+
+    #returnsPage .returns-estimate {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    #returnsPage .returns-estimate-value {
+        font-size: 18px;
+    }
+
+    #returnsPage .returns-actions {
+        justify-content: stretch;
+    }
+
+    #returnsPage .returns-button {
+        flex: 1;
+    }
+}
+
+
+
+/* =========================================================
+   FIX SPACING FORM RETUR PERSEDIAAN
+========================================================= */
+
+/* Beri ruang di dalam kartu form */
+#returnsPage .returns-form-card {
+    box-sizing: border-box;
+    padding: 28px 32px;
+    overflow: visible;
+}
+
+/* Jarak antara judul kartu dan form */
+#returnsPage .returns-form-card .card-header {
+    margin-bottom: 24px;
+}
+
+/* Susunan field tanggal, transaksi, barang, dan jumlah */
+#returnsPage .returns-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+    row-gap: 22px;
+    margin: 0 0 22px;
+}
+
+/* Setiap field punya ruang yang cukup */
+#returnsPage .returns-form-grid .form-group,
+#returnsPage .returns-form-card form > .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+    margin: 0 0 20px;
+}
+
+/* Label tidak menempel dengan kotak input */
+#returnsPage .returns-form-card .form-group label {
+    display: block;
+    margin: 0;
+    line-height: 1.5;
+}
+
+/* Kotak input memenuhi kolom, tanpa melewati batas */
+#returnsPage .returns-form-card input,
+#returnsPage .returns-form-card select,
+#returnsPage .returns-form-card textarea {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* Area informasi barang dan estimasi */
+#returnsPage .returns-item-info {
+    margin: 4px 0 22px;
+}
+
+#returnsPage .returns-summary {
+    margin: 20px 0;
+}
+
+/* Tombol simpan diberi jarak dari elemen sebelumnya */
+#returnsPage .returns-form-card button[type="submit"] {
+    margin-top: 8px;
+}
+
+/* Tampilan layar kecil */
+@media (max-width: 768px) {
+    #returnsPage .returns-form-card {
+        padding: 20px 18px;
+    }
+
+    #returnsPage .returns-form-grid {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 18px;
+    }
+}
+
+
+/* =========================================================
+   RETUR PERSEDIAAN — REVISI SPACING & FONT
+   Lebih rapat dan konsisten dengan Penyesuaian Persediaan
+========================================================= */
+
+/* Kurangi ruang kosong dari garis terluar kartu */
+#returnsPage .returns-form-card,
+#returnsPage .section-card:has(#purchaseReturnForm),
+#returnsPage .section-card:has(#salesReturnForm) {
+    padding: 22px 24px !important;
+    box-sizing: border-box;
+}
+
+/* Judul form */
+#returnsPage .card-header h2,
+#returnsPage .returns-form-card h2 {
+    font-size: 20px !important;
+    line-height: 1.4;
+    margin: 0 0 8px;
+}
+
+/* Deskripsi form */
+#returnsPage .card-header p,
+#returnsPage .returns-form-card p {
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* Jarak grid form */
+#returnsPage .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+    row-gap: 16px;
+    margin-top: 16px;
+    margin-bottom: 16px;
+}
+
+/* Jarak label dan input */
+#returnsPage .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+    margin-bottom: 10px;
+}
+
+/* Font label: samakan dengan Penyesuaian */
+#returnsPage .form-group label {
+    font-size: 14px !important;
+    line-height: 1.45;
+    font-weight: 700;
+}
+
+/* Kotak input jangan terlalu kecil */
+#returnsPage .form-group input,
+#returnsPage .form-group select,
+#returnsPage .form-group textarea {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-height: 46px;
+    padding: 10px 13px;
+    border: 1px solid #ded1e9;
+    border-radius: 9px;
+    font-family: "Inter", sans-serif;
+    font-size: 14px !important;
+    line-height: 1.5;
+}
+
+/* Catatan */
+#returnsPage .form-group textarea {
+    min-height: 82px;
+}
+
+/* Kotak informasi barang */
+#returnsPage .returns-item-info {
+    margin: 14px 0 18px;
+    padding: 13px 15px;
+    font-size: 14px !important;
+    line-height: 1.6;
+}
+
+/* Ringkasan nilai */
+#returnsPage .returns-summary {
+    margin: 16px 0;
+    padding: 15px 17px;
+    gap: 10px;
+    font-size: 14px !important;
+}
+
+#returnsPage .returns-summary strong {
+    font-size: 20px;
+}
+
+/* Jarak tombol */
+#returnsPage #savePurchaseReturnButton,
+#returnsPage #saveSalesReturnButton {
+    min-height: 44px;
+    padding: 10px 18px;
+    font-size: 14px !important;
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+    #returnsPage .returns-form-card,
+    #returnsPage .section-card:has(#purchaseReturnForm),
+    #returnsPage .section-card:has(#salesReturnForm) {
+        padding: 16px !important;
+    }
+
+    #returnsPage .form-grid {
+        grid-template-columns: 1fr;
+        column-gap: 0;
+        row-gap: 10px;
+    }
+
+    #returnsPage .card-header h2,
+    #returnsPage .returns-form-card h2 {
+        font-size: 19px !important;
+    }
+}
+
+
+/* =========================================================
+   FIX FINAL — SPACING RETUR PERSEDIAAN
+========================================================= */
+
+/* Header form: rapikan posisi judul */
+#returnsPage .returns-form-card > .card-header {
+    margin-top: -4px;
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+}
+
+/* Kicker PEMBELIAN / PENJUALAN */
+#returnsPage .returns-form-card .card-kicker {
+    display: block;
+    margin-bottom: 4px;
+    line-height: 1.3;
+}
+
+/* Judul Buat Retur */
+#returnsPage .returns-form-card .card-header h2 {
+    margin-top: 0;
+    margin-bottom: 7px;
+    font-size: 20px;
+    line-height: 1.35;
+}
+
+/* Deskripsi di bawah judul */
+#returnsPage .returns-form-card .card-header p {
+    margin-top: 0;
+    margin-bottom: 0;
+    line-height: 1.55;
+}
+
+/* Form: gunakan nama class yang benar dari HTML */
+#returnsPage .returns-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+    row-gap: 14px;
+    margin-top: 18px;
+    margin-bottom: 12px;
+}
+
+/* Jarak Catatan dari baris form sebelumnya */
+#returnsPage #purchaseReturnNotes,
+#returnsPage #salesReturnNotes {
+    margin-top: 2px;
+}
+
+#returnsPage #purchaseReturnNotes,
+#returnsPage #salesReturnNotes {
+    min-height: 78px;
+}
+
+/* Tambahkan ruang sebelum Catatan */
+#returnsPage #purchaseReturnForm > .form-group:has(#purchaseReturnNotes),
+#returnsPage #salesReturnForm > .form-group:has(#salesReturnNotes) {
+    margin-top: 18px;
+    margin-bottom: 16px;
+}
+
+/* Ringkasan retur: jangan terlalu dekat dengan Catatan */
+#returnsPage .returns-summary {
+    margin-top: 16px;
+    margin-bottom: 18px;
+}
+
+/* Jarak antara kartu form dan kartu riwayat */
+#returnsPage .returns-form-card {
+    margin-bottom: 28px !important;
+}
+
+/* Kartu riwayat: jarak antarbagian */
+#returnsPage .returns-panel > .section-card + .section-card {
+    margin-top: 0 !important;
+}
+
+/* Tampilan HP */
+@media (max-width: 768px) {
+    #returnsPage .returns-form-grid {
+        grid-template-columns: 1fr;
+        column-gap: 0;
+        row-gap: 12px;
+    }
+
+    #returnsPage .returns-form-card {
+        margin-bottom: 22px !important;
+    }
+}
+
+
+/* Geser header form retur ke atas dan ke kiri */
+#returnsPage .returns-form-card > .card-header {
+    position: relative;
+    top: 2px;
+    left: -15px;
+    margin-bottom: 12px !important;
+    padding-top: 0 !important;
+}
+
+/* Samakan posisi awal judul dengan header riwayat */
+#returnsPage .returns-form-card > .card-header .card-kicker {
+    margin-top: 0 !important;
+    margin-bottom: 4px !important;
+}
+
+#returnsPage .returns-form-card > .card-header h2 {
+    margin-top: 0 !important;
+    margin-bottom: 7px !important;
+}
+
+/* Jangan geser isi form mengikuti posisi visual header */
+#returnsPage .returns-form-card > form {
+    margin-top: 0 !important;
+}
+
+
+/* Tambah jarak antara kotak informasi Catatan dan form retur */
+#returnsPage > .returns-notice,
+#returnsPage > .alert,
+#returnsPage > .info-box,
+#returnsPage > .section-notice {
+    margin-bottom: 24px !important;
+}
+
+/* Jika kotak Catatan adalah div informasi langsung di atas panel retur */
+#returnsPage > div:has(+ #purchaseReturnPanel),
+#returnsPage > div:has(+ #salesReturnPanel) {
+    margin-bottom: 24px !important;
+}
+
+
+#returnsPage #savePurchaseReturnButton,
+#returnsPage #saveSalesReturnButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+
+    min-height: 44px;
+    padding: 10px 18px;
+
+    background: #311b48 !important;
+    background-color: #311b48 !important;
+    background-image: none !important;
+
+    color: #ffffff !important;
+    border: 1px solid #311b48 !important;
+    border-radius: 10px;
+
+    font-family: inherit;
+    font-size: 14px !important;
+    font-weight: 700;
+
+    cursor: pointer;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+}
+
+
+#returnsPage #purchaseReturnForm,
+#returnsPage #salesReturnForm {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+#returnsPage #savePurchaseReturnButton,
+#returnsPage #saveSalesReturnButton {
+    align-self: flex-end !important;
+    width: fit-content !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+}
+
+/* Posisi ringkasan estimasi nilai retur */
+#returnsPage .returns-summary {
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 6px;
+    padding-top: 8px;
+    padding-left: 0;
+    margin-top: 0;
+}
+
+#returnsPage .returns-summary span,
+#returnsPage .returns-summary strong {
+    position: relative;
+    top: -4px;
+}

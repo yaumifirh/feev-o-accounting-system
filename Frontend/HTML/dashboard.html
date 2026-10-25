@@ -362,6 +362,9 @@
     </button>
 
 
+
+
+
     <!-- =================================================
          PENYESUAIAN PERSEDIAAN
     ================================================== -->
@@ -378,11 +381,22 @@
 
 
     <button
+    type="button"
+    class="nav-item"
+    data-page="returns"
+>
+    <span class="nav-number">10</span>
+    <span class="nav-icon">↩</span>
+    <span class="nav-content">Retur Persediaan</span>
+</button>
+
+
+    <button
         type="button"
         class="nav-item"
         data-page="journal"
     >
-        <span class="nav-number">10</span>
+        <span class="nav-number">11</span>
         <span class="nav-icon">≡</span>
         <span class="nav-content">Jurnal</span>
     </button>
@@ -393,7 +407,7 @@
         class="nav-item"
         data-page="reports"
     >
-        <span class="nav-number">11</span>
+        <span class="nav-number">12</span>
         <span class="nav-icon">▥</span>
         <span class="nav-content">Laporan</span>
     </button>
@@ -1803,7 +1817,7 @@
                                         id="purchaseQuantity"
                                         name="purchaseQuantity"
                                         min="1"
-                                        step="0.01"
+                                        step="1"
                                         placeholder="0"
                                     >
 
@@ -2353,7 +2367,7 @@
                             id="saleQuantity"
                             name="saleQuantity"
                             min="1"
-                            step="0.01"
+                            step="1"
                             placeholder="0"
                         >
 
@@ -2373,7 +2387,7 @@
                             id="saleSellingPrice"
                             name="saleSellingPrice"
                             min="0"
-                            step="0.01"
+                            step="1"
                             placeholder="0"
                         >
 
@@ -3547,6 +3561,10 @@
                             Rusak
                         </option>
 
+                        <option value="lost">
+                            Hilang
+                        </option>
+
                     </select>
 
                 </div>
@@ -3563,8 +3581,8 @@
                     <input
                         type="number"
                         id="adjustmentQuantityInput"
-                        min="0.01"
-                        step="0.01"
+                        min="1"
+                        step="1"
                         placeholder="Masukkan jumlah"
                         required
                     >
@@ -5407,62 +5425,87 @@
 
         </div>
 
+        
+<!-- =================================================
+     KERUGIAN PERSEDIAAN
+================================================== -->
 
-        <!-- =================================================
-             KERUGIAN PERSEDIAAN
-        ================================================== -->
+<div
+    class="profit-loss-section profit-loss-inventory-loss-section"
+>
 
-        <div
-            class="profit-loss-section profit-loss-inventory-loss-section"
-        >
-
-            <div class="profit-loss-section-title">
-                KERUGIAN PERSEDIAAN
-            </div>
-
-            <div class="profit-loss-line">
-
-                <span>
-                    Barang Rusak & Expired
-                </span>
-
-                <strong
-                    id="profitLossInventoryLossAmount"
-                >
-                    Rp0
-                </strong>
-
-            </div>
-
-        </div>
-
-
-        <!-- PEMBATAS -->
-
-        <div class="profit-loss-divider">
-        </div>
-
-
-        <!-- LABA SETELAH KERUGIAN PERSEDIAAN -->
-
-        <div
-            class="profit-loss-line profit-loss-final-profit"
-        >
-
-            <span>
-                LABA SETELAH KERUGIAN PERSEDIAAN
-            </span>
-
-            <strong
-                id="profitLossFinalProfitAmount"
-            >
-                Rp0
-            </strong>
-
-        </div>
-
-
+    <div class="profit-loss-section-title">
+        KERUGIAN PERSEDIAAN
     </div>
+
+    <!-- KERUGIAN BARANG KEDALUWARSA -->
+    <div class="profit-loss-line">
+        <span>
+            Kerugian Barang Kedaluwarsa
+        </span>
+
+        <strong id="profitLossExpiredLossAmount">
+            Rp0
+        </strong>
+    </div>
+
+    <!-- KERUGIAN BARANG RUSAK -->
+    <div class="profit-loss-line">
+        <span>
+            Kerugian Barang Rusak
+        </span>
+
+        <strong id="profitLossDamagedLossAmount">
+            Rp0
+        </strong>
+    </div>
+
+    <!-- KERUGIAN BARANG HILANG -->
+    <div class="profit-loss-line">
+        <span>
+            Kerugian Barang Hilang
+        </span>
+
+        <strong id="profitLossLostLossAmount">
+            Rp0
+        </strong>
+    </div>
+
+    <!-- TOTAL KERUGIAN PERSEDIAAN -->
+    <div class="profit-loss-line">
+        <strong>
+            Total Kerugian Persediaan
+        </strong>
+
+        <strong id="profitLossInventoryLossAmount">
+            Rp0
+        </strong>
+    </div>
+
+</div>
+
+
+<!-- PEMBATAS -->
+
+<div class="profit-loss-divider">
+</div>
+
+
+<!-- LABA SETELAH KERUGIAN PERSEDIAAN -->
+
+<div
+    class="profit-loss-line profit-loss-final-profit"
+>
+
+    <span>
+        LABA SETELAH KERUGIAN PERSEDIAAN
+    </span>
+
+    <strong id="profitLossFinalProfitAmount">
+        Rp0
+    </strong>
+
+</div>
 
 
     <!-- =================================================
@@ -5546,6 +5589,394 @@
             akan dibuat setelah
             Laporan HPP FIFO selesai.
         -->
+
+    </div>
+
+</section>
+
+
+<!-- =================================================
+     RETUR PERSEDIAAN
+================================================== -->
+
+<section id="returnsPage" class="page-section">
+
+    <div class="page-header">
+        <div>
+            <span class="page-kicker">INVENTORY RETURNS</span>
+            <h1>Retur Persediaan</h1>
+            <p>
+                Catat retur berdasarkan transaksi asal
+                dan proses dampaknya terhadap persediaan
+                serta jurnal akuntansi.
+            </p>
+        </div>
+    </div>
+
+    <div class="returns-tabs" role="tablist">
+
+        <button
+            type="button"
+            class="returns-tab active"
+            data-return-tab="purchase"
+            role="tab"
+            aria-selected="true"
+        >
+            Retur Pembelian
+        </button>
+
+        <button
+            type="button"
+            class="returns-tab"
+            data-return-tab="sales"
+            role="tab"
+            aria-selected="false"
+        >
+            Retur Penjualan
+        </button>
+
+    </div>
+
+    <div class="returns-note">
+        <strong>Catatan:</strong>
+        Retur harus mengacu pada transaksi yang sudah
+        diposting. Jumlah retur akan divalidasi oleh database.
+    </div>
+
+    <!-- RETUR PEMBELIAN -->
+
+    <div id="purchaseReturnPanel" class="returns-panel">
+
+        <div class="section-card returns-form-card">
+
+            <div class="card-header">
+                <div>
+                    <span class="card-kicker">PEMBELIAN</span>
+                    <h2>Buat Retur Pembelian</h2>
+                    <p>
+                        Pilih transaksi pembelian asal dan
+                        barang yang dikembalikan ke pemasok.
+                    </p>
+                </div>
+            </div>
+
+            <form id="purchaseReturnForm">
+
+                <div class="returns-form-grid">
+
+                    <div class="form-group">
+                        <label for="purchaseReturnDate">
+                            Tanggal Retur
+                        </label>
+                        <input
+                            id="purchaseReturnDate"
+                            type="date"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="purchaseReturnOriginal">
+                            Transaksi Pembelian Asal
+                        </label>
+                        <select
+                            id="purchaseReturnOriginal"
+                            required
+                        >
+                            <option value="">
+                                Memuat pembelian...
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="purchaseReturnItem">
+                            Barang dari Pembelian
+                        </label>
+                        <select
+                            id="purchaseReturnItem"
+                            required
+                            disabled
+                        >
+                            <option value="">
+                                Pilih transaksi dahulu
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="purchaseReturnQty">
+                            Jumlah Retur
+                        </label>
+                        <input
+                            id="purchaseReturnQty"
+                            type="number"
+                            min="1"
+                            step="1"
+                            required
+                            placeholder="Contoh: 2"
+                        >
+                    </div>
+
+                </div>
+
+                <div
+                    id="purchaseReturnItemInfo"
+                    class="returns-item-info"
+                >
+                    Pilih transaksi pembelian untuk melihat
+                    detail barang dan harga perolehan.
+                </div>
+
+                <div class="form-group">
+                    <label for="purchaseReturnNotes">
+                        Catatan
+                    </label>
+                    <textarea
+                        id="purchaseReturnNotes"
+                        rows="2"
+                        placeholder="Alasan retur (opsional)"
+                    ></textarea>
+                </div>
+
+                <div class="returns-summary">
+                    <span>Estimasi nilai retur =</span>
+                    <strong id="purchaseReturnEstimate">
+                        Rp0
+                    </strong>
+                </div>
+
+                <button
+                    type="submit"
+                    class="btn-primary"
+                    id="savePurchaseReturnButton"
+                >
+                    Simpan &amp; Posting Retur Pembelian
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="section-card">
+
+            <div class="card-header">
+                <div>
+                    <span class="card-kicker">RIWAYAT</span>
+                    <h2>Retur Pembelian Terbaru</h2>
+                </div>
+
+                <button
+                    type="button"
+                    class="btn-secondary"
+                    id="refreshPurchaseReturns"
+                >
+                    Muat Ulang
+                </button>
+            </div>
+
+            <div class="table-wrapper">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>No. Retur</th>
+                            <th>Tanggal</th>
+                            <th>No. Pembelian</th>
+                            <th>Status</th>
+                            <th>Nilai</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="purchaseReturnsTableBody">
+                        <tr>
+                            <td colspan="5">Memuat data...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- RETUR PENJUALAN -->
+
+    <div
+        id="salesReturnPanel"
+        class="returns-panel"
+        hidden
+    >
+
+        <div class="section-card returns-form-card">
+
+            <div class="card-header">
+                <div>
+                    <span class="card-kicker">PENJUALAN</span>
+                    <h2>Buat Retur Penjualan</h2>
+                    <p>
+                        Tentukan kondisi barang yang dikembalikan
+                        oleh pelanggan.
+                    </p>
+                </div>
+            </div>
+
+            <form id="salesReturnForm">
+
+                <div class="returns-form-grid">
+
+                    <div class="form-group">
+                        <label for="salesReturnDate">
+                            Tanggal Retur
+                        </label>
+                        <input
+                            id="salesReturnDate"
+                            type="date"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="salesReturnOriginal">
+                            Transaksi Penjualan Asal
+                        </label>
+                        <select
+                            id="salesReturnOriginal"
+                            required
+                        >
+                            <option value="">
+                                Memuat penjualan...
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="salesReturnItem">
+                            Barang dari Penjualan
+                        </label>
+                        <select
+                            id="salesReturnItem"
+                            required
+                            disabled
+                        >
+                            <option value="">
+                                Pilih transaksi dahulu
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="salesReturnQty">
+                            Jumlah Retur
+                        </label>
+                        <input
+                            id="salesReturnQty"
+                            type="number"
+                            min="1"
+                            step="1"
+                            required
+                            placeholder="Contoh: 1"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="salesReturnCondition">
+                            Kondisi Barang
+                        </label>
+                        <select
+                            id="salesReturnCondition"
+                            required
+                        >
+                            <option value="resellable">
+                                Layak jual
+                            </option>
+                            <option value="damaged">
+                                Rusak
+                            </option>
+                            <option value="expired">
+                                Kadaluwarsa
+                            </option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <div
+                    id="salesReturnItemInfo"
+                    class="returns-item-info"
+                >
+                    Pilih transaksi penjualan untuk melihat
+                    detail barang, harga jual, dan HPP FIFO asal.
+                </div>
+
+                <div class="form-group">
+                    <label for="salesReturnNotes">
+                        Catatan
+                    </label>
+                    <textarea
+                        id="salesReturnNotes"
+                        rows="2"
+                        placeholder="Alasan retur (opsional)"
+                    ></textarea>
+                </div>
+
+                <div class="returns-summary">
+                    <span>Estimasi nilai retur penjualan</span>
+                    <strong id="salesReturnEstimate">
+                        Rp0
+                    </strong>
+                </div>
+
+                <button
+                    type="submit"
+                    class="btn-primary"
+                    id="saveSalesReturnButton"
+                >
+                    Simpan &amp; Posting Retur Penjualan
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="section-card">
+
+            <div class="card-header">
+                <div>
+                    <span class="card-kicker">RIWAYAT</span>
+                    <h2>Retur Penjualan Terbaru</h2>
+                </div>
+
+                <button
+                    type="button"
+                    class="btn-secondary"
+                    id="refreshSalesReturns"
+                >
+                    Muat Ulang
+                </button>
+            </div>
+
+            <div class="table-wrapper">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>No. Retur</th>
+                            <th>Tanggal</th>
+                            <th>No. Penjualan</th>
+                            <th>Kondisi</th>
+                            <th>Status</th>
+                            <th>Nilai</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="salesReturnsTableBody">
+                        <tr>
+                            <td colspan="6">Memuat data...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
 
     </div>
 
