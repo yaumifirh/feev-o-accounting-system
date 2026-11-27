@@ -14256,3 +14256,39 @@ button[id*="refresh"]:active {
     position: relative;
     top: -4px;
 }
+
+
+.dashboard-welcome {
+    margin-bottom: 28px;
+    padding: 26px 30px;
+    border-radius: 18px;
+    background: #6f4b8a;
+    border: 1px solid #6f4b8a;
+}
+
+.dashboard-welcome .welcome-label {
+    display: block;
+    margin-bottom: 9px;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.dashboard-welcome h2 {
+    margin: 0 0 9px;
+    color: #ffffff;
+    font-size: 25px;
+    font-weight: 700;
+}
+
+.dashboard-welcome h2 span {
+    color: #ffffff;
+}
+
+.dashboard-welcome p {
+    margin: 0;
+    color: #ffffff;
+    font-size: 13px;
+    line-height: 1.7;
+}

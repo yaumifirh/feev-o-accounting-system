@@ -7233,43 +7233,25 @@ async function createSaleJournal(
 ========================================================= */
 
 function formatJournalType(referenceType) {
-
-    const type =
-        String(
-            referenceType || ""
-        )
+    const type = String(referenceType || "")
         .trim()
         .toLowerCase();
 
-
     const typeMap = {
+        purchase: "Pembelian",
+        sale: "Penjualan",
+        adjustment: "Penyesuaian",
 
-        purchase:
-            "Pembelian",
+        // Retur pembelian
+        purchase_return: "Retur Pembelian",
+        return_purchase: "Retur Pembelian",
 
-        sale:
-            "Penjualan",
-
-        adjustment:
-            "Penyesuaian",
-
-        return_purchase:
-            "Retur Pembelian",
-
-        return_sale:
-            "Retur Penjualan",
-
+        // Retur penjualan
         sales_return: "Retur Penjualan",
-        purchase_return: "Retur Pembelian"
-
+        return_sale: "Retur Penjualan"
     };
 
-    return (
-        typeMap[type] ||
-        referenceType ||
-        "-"
-    );
-
+    return typeMap[type] || referenceType || "-";
 }
 
 
@@ -8214,10 +8196,16 @@ function applyJournalFilters() {
             : "";
 
 
-    const type =
-        typeInput
-            ? typeInput.value
-            : "";
+    const selectedType = typeInput
+    ? String(typeInput.value || "").trim().toLowerCase()
+    : "";
+
+const typeAliases = {
+    return_purchase: "purchase_return",
+    return_sale: "sales_return"
+};
+
+const type = typeAliases[selectedType] || selectedType;
 
 
     /* =====================================================
@@ -8264,11 +8252,16 @@ function applyJournalFilters() {
                     );
 
 
-                const rowType =
-                    String(
-                        row.reference_type ||
-                        ""
-                    );
+                const rawRowType = String(
+    row.reference_type || ""
+).trim().toLowerCase();
+
+const rowTypeAliases = {
+    return_purchase: "purchase_return",
+    return_sale: "sales_return"
+};
+
+const rowType = rowTypeAliases[rawRowType] || rawRowType;
 
 
                 if (
@@ -26351,4 +26344,53 @@ if (!document.body.dataset.supplierSearchInitialized) {
     });
 
     document.body.dataset.supplierSearchInitialized = "true";
+}
+
+
+function updateDashboardWelcome() {
+
+    const welcomeName = document.getElementById(
+        "dashboardWelcomeName"
+    );
+
+    if (!welcomeName) return;
+
+    const session =
+        typeof getDemoSession === "function"
+            ? getDemoSession()
+            : null;
+
+    const userName =
+        session?.full_name?.trim() ||
+        "Pengguna";
+
+    welcomeName.textContent = userName;
+
+}
+
+
+/* =========================================================
+   DASHBOARD WELCOME
+========================================================= */
+
+function updateDashboardWelcome() {
+
+    const welcomeName =
+        document.getElementById(
+            "dashboardWelcomeName"
+        );
+
+    const session =
+        window.getDemoSession
+            ? window.getDemoSession()
+            : null;
+
+    if (!welcomeName || !session) {
+        return;
+    }
+
+    welcomeName.textContent =
+        session.full_name ||
+        "Pengguna";
+
 }

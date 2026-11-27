@@ -305,6 +305,9 @@ function initializeDashboard() {
     );
 
 
+    updateDashboardWelcome();
+
+
     initializeLogout();
 
 }
